@@ -36,6 +36,7 @@ Credentials are read from environment variables (never hardcode):
 import argparse
 import json
 import os
+import socket
 import sys
 import time
 from datetime import datetime, timezone
@@ -148,6 +149,28 @@ def env(name, required=True, default=None):
     return val
 
 
+def check_reachable(host, port, label, log, timeout=5.0):
+    """Pre-flight TCP reachability check, run before attempting a DB connection.
+
+    Opening the socket here separates a *network* problem (port unreachable:
+    VPN/routing/security-group) from an *auth/config* problem (port reachable
+    but the database rejects the login or service/db name). Raises RuntimeError
+    with a network-specific message if the socket cannot be opened in time.
+    """
+    port = int(port)
+    log.vinfo(f"Checking {label} reachability at {host}:{port} ...")
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            pass
+    except OSError as e:
+        raise RuntimeError(
+            f"{label} is not reachable at {host}:{port} ({e}). "
+            f"This is a network/connectivity problem, not credentials — verify "
+            f"VPN tunnel/routing and firewall/security-group rules, then retry."
+        ) from e
+    log.vinfo(f"{label} reachable at {host}:{port}.")
+
+
 def connect_oracle(log):
     if oracledb is None:
         raise RuntimeError("oracledb not installed. Run: pip install oracledb")
@@ -156,6 +179,7 @@ def connect_oracle(log):
     service = env("ORA_SERVICE")
     user = env("ORA_USER")
     pwd = env("ORA_PASSWORD")
+    check_reachable(host, port, "Oracle", log)
     dsn = oracledb.makedsn(host, int(port), service_name=service)
     log.vinfo(f"Connecting to Oracle {user}@{host}:{port}/{service} ...")
     conn = oracledb.connect(user=user, password=pwd, dsn=dsn)
@@ -171,6 +195,7 @@ def connect_pg(log):
     user = env("PG_USER")
     pwd = env("PG_PASSWORD")
     sslmode = env("PG_SSLMODE", default="require", required=False)
+    check_reachable(host, port, "PostgreSQL", log)
     log.vinfo(f"Connecting to PostgreSQL {user}@{host}:{port}/{db} (sslmode={sslmode}) ...")
     conn = psycopg.connect(
         host=host, port=port, dbname=db, user=user, password=pwd, sslmode=sslmode

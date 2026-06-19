@@ -199,7 +199,11 @@ The tool prints a reminder of these steps at the end of a successful run.
 - **Connection failures (Oracle or PostgreSQL).** Almost always a network/access
   problem rather than a credential one: check the **VPN tunnel/routing** to Oracle
   (port 1521) and the **security-group rules** for the RDS endpoint (port 5432). The
-  dry run is the fastest way to confirm both connections in isolation.
+  dry run is the fastest way to confirm both connections in isolation. Before each DB
+  login the tool runs a **pre-flight TCP reachability check** — if a host/port can't be
+  reached it reports `... is not reachable at host:port (...) This is a
+  network/connectivity problem, not credentials`, which lets you tell a routing/firewall
+  issue apart from an auth/service-name failure at a glance.
 - **`TARGET MISSING` during dry run.** The target table doesn't exist on PostgreSQL —
   the schema wasn't fully pre-created. Create the missing DDL and re-run the dry run.
   (Note: the existence check matches by table name in `information_schema.tables`;
