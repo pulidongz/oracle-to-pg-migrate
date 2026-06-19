@@ -1,0 +1,65 @@
+name: CI
+
+# CI for a single-script, database-dependent tool. It cannot run a real
+# migration (no Oracle/PostgreSQL or credentials in CI, by design), so it
+# validates the code and packaging instead:
+#   - dependencies resolve and install
+#   - the script compiles on every supported Python version
+#   - the CLI loads and parses arguments (--help) without a database
+#   - no secrets have been committed
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Cancel superseded runs on the same ref to save CI minutes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Backs the "Python 3.8+" claim in the README by actually exercising it.
+        python-version: ["3.8", "3.9", "3.10", "3.11", "3.12"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Compile the script
+        run: python -m py_compile oracle_to_pg_migrate.py
+
+      - name: CLI smoke test (loads and parses args, no database needed)
+        run: python oracle_to_pg_migrate.py --help
+
+  secret-scan:
+    name: secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@v4
+        with:
+          # Full history so gitleaks scans every commit, not just the tip.
+          fetch-depth: 0
+
+      - name: Run gitleaks
+        # Free for personal accounts; organizations require a GITLEAKS_LICENSE.
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
