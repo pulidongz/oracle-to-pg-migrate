@@ -1,0 +1,14 @@
+# Runtime dependencies for oracle_to_pg_migrate.py
+#
+# Requires Python 3.8+ (uses f-strings, datetime.timezone, and psycopg 3 APIs).
+#
+# Compatible-release constraints: pick up patch/minor fixes, avoid surprise
+# major bumps. Tighten to exact pins (==) if you need fully reproducible runs.
+
+# Oracle DB driver (thin mode by default — no Oracle client install needed).
+oracledb>=2.0,<3.0
+
+# PostgreSQL driver, version 3.x. [binary] ships the C libpq wheels so no
+# system libpq/build toolchain is required. The COPY protocol used by the
+# migrator is a psycopg 3 feature.
+psycopg[binary]>=3.1,<4.0

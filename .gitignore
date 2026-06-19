@@ -1,0 +1,47 @@
+# --------------------------------------------------------------------------- #
+# Secrets — NEVER commit real credentials. Git history is permanent.
+# --------------------------------------------------------------------------- #
+.env
+*.env
+!.env.example
+
+# --------------------------------------------------------------------------- #
+# Migration state / checkpoint files.
+# These contain internal schema table names and row counts — keep them private.
+# --------------------------------------------------------------------------- #
+migration_state.json
+*_state.json
+*_state.json.tmp
+
+# --------------------------------------------------------------------------- #
+# Python
+# --------------------------------------------------------------------------- #
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# --------------------------------------------------------------------------- #
+# Tooling / editor noise
+# --------------------------------------------------------------------------- #
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.idea/
+.vscode/
+.DS_Store
+
+# --------------------------------------------------------------------------- #
+# Internal scaffolding brief and unrelated runtime files (do not publish)
+# --------------------------------------------------------------------------- #
+CLAUDE_CODE_SETUP.md
+.nvmrc
